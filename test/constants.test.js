@@ -4,7 +4,8 @@ import {
   MAX_CLOUD_WORDS,
   MAX_CLOUD_RENDER_WORDS,
   MAX_TOP_WORDS_SETTING,
-  MAX_IMAGE_DATA_URL_CHARS,
+  MAX_IMAGE_BYTES,
+  CLOUD_DETAIL_WORD_LIMIT,
   REPORT_TAG,
   MONTH_NAMES,
   EMBED_ACTIONS,
@@ -42,9 +43,13 @@ describe("Defaults constants — Happy Path", () => {
     expect(MAX_CLOUD_RENDER_WORDS).toBe(500);
   });
 
-  it("keeps the report tag and 10MB image cap", () => {
+  it("keeps the report tag and a 10MB (byte) image cap", () => {
     expect(REPORT_TAG).toBe("-reports/-ytd-wrapper");
-    expect(MAX_IMAGE_DATA_URL_CHARS).toBe(10 * 1024 * 1024);
+    expect(MAX_IMAGE_BYTES).toBe(10 * 1024 * 1024);
+  });
+
+  it("keeps the word-detail cap aligned with the cloud pool", () => {
+    expect(CLOUD_DETAIL_WORD_LIMIT).toBe(MAX_CLOUD_WORDS);
   });
 
   it("defines twelve month names and the three embed actions", () => {

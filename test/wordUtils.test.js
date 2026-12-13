@@ -22,6 +22,19 @@ describe("countWords — Edge Cases", () => {
     expect(countWords("")).toBe(0);
     expect(countWords("  \n  ")).toBe(0);
   });
+
+  it("ignores markdown/formatting scaffolding instead of counting it as words", () => {
+    expect(countWords("| a | b |\n|---|---|")).toBe(2); // pipes + separator dropped
+    expect(countWords("# Title")).toBe(1); // heading marker dropped
+    expect(countWords("- alpha one\n- beta two")).toBe(4); // list bullets dropped
+    expect(countWords('<!-- {"cycleColor":"56"} -->')).toBe(0); // HTML comment dropped
+    expect(countWords("```\ncode\n```")).toBe(1); // fence ticks dropped
+  });
+
+  it("coerces null/undefined to 0 words", () => {
+    expect(countWords(null)).toBe(0);
+    expect(countWords(undefined)).toBe(0);
+  });
 });
 
 describe("stripMarkdownSyntax — Happy Path", () => {
