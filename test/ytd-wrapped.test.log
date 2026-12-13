@@ -1,0 +1,48 @@
+npm notice run plugin-template@0.0.92 npx
+npm notice run ^"jest^" anp-20-ytd-wrapped/test
+(node:16056) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS anp-20-ytd-wrapped/test/onEmbedCall.test.js
+(node:12564) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS anp-20-ytd-wrapped/test/viewerTemplate.test.js
+(node:10444) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS anp-20-ytd-wrapped/test/ytdReport.test.js
+PASS anp-20-ytd-wrapped/test/wordUtils.test.js
+PASS anp-20-ytd-wrapped/test/collectYearData.test.js
+PASS anp-20-ytd-wrapped/test/viewerApi.test.js
+PASS anp-20-ytd-wrapped/test/htmlUtils.test.js
+PASS anp-20-ytd-wrapped/test/notesApi.test.js
+  ● Console
+
+    console.warn
+      [YTDWrapped] Poster image exceeds 10MB limit; skipping embed.
+
+    [0m [90m 91 |[39m   }
+     [90m 92 |[39m   [36mif[39m (dataUrl[33m.[39mlength [33m>[39m [33mMAX_IMAGE_DATA_URL_CHARS[39m) {
+    [31m[1m>[22m[39m[90m 93 |[39m     console[33m.[39mwarn([32m"[YTDWrapped] Poster image exceeds 10MB limit; skipping embed."[39m)[33m;[39m
+     [90m    |[39m             [31m[1m^[22m[39m
+     [90m 94 |[39m     [36mreturn[39m [36mnull[39m[33m;[39m
+     [90m 95 |[39m   }
+     [90m 96 |[39m[0m
+
+      at attachImageToNote (anp-20-ytd-wrapped/lib/api/notesApi.js:93:13)
+      at Object.<anonymous> (anp-20-ytd-wrapped/test/notesApi.test.js:90:18)
+
+PASS anp-20-ytd-wrapped/test/constants.test.js
+PASS anp-20-ytd-wrapped/test/ytd-wrapped.test.js
+PASS anp-20-ytd-wrapped/test/wordFrequency.test.js
+PASS anp-20-ytd-wrapped/test/monthlyReport.test.js
+PASS anp-20-ytd-wrapped/test/dateUtils.test.js
+PASS anp-20-ytd-wrapped/test/yearStats.test.js
+PASS anp-20-ytd-wrapped/test/renderEmbed.test.js
+PASS anp-20-ytd-wrapped/test/viewerSettings.test.js
+PASS anp-20-ytd-wrapped/test/launcher.test.js
+PASS anp-20-ytd-wrapped/test/settingsApi.test.js
+
+Test Suites: 18 passed, 18 total
+Tests:       120 passed, 120 total
+Snapshots:   0 total
+Time:        9.009 s
+Ran all test suites matching /anp-20-ytd-wrapped\\test/i.
