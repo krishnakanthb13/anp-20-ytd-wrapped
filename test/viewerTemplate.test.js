@@ -156,4 +156,9 @@ describe("buildViewerHtml — Edge Cases", () => {
     expect(html).toContain("No notes found for 2024");
     expect(html).not.toContain("Writing heatmap");
   });
+
+  it("hides the Save report button in the empty state", () => {
+    const html = buildViewerHtml({ data: makeData({ totalNotes: 0 }), styleProperties: "" });
+    expect(html).toMatch(/<button type="button" id="saveReport"[^>]*hidden>/);
+  });
 });

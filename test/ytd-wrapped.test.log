@@ -1,48 +1,285 @@
-npm notice run plugin-template@0.0.92 npx
-npm notice run ^"jest^" anp-20-ytd-wrapped/test
-(node:16056) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+﻿node : (node:32) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+At line:2 char:48
++ ... m-modules"; node node_modules/jest/bin/jest.js "anp-20-ytd-wrapped/te ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:32) Exper...nge at any time:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
 (Use `node --trace-warnings ...` to show where the warning was created)
-PASS anp-20-ytd-wrapped/test/onEmbedCall.test.js
-(node:12564) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+PASS anp-20-ytd-wrapped/test/tagUtils.test.js
+  parseTags — Happy Path
+    √ splits, trims, and drops empty entries while preserving order (21 ms)
+  parseTags — Edge Cases
+    √ returns an empty array for nullish/blank input (1 ms)
+
+(node:9740) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS anp-20-ytd-wrapped/test/asyncUtils.test.js
+  mapWithConcurrency — Happy Path
+    √ preserves result order and never exceeds the concurrency limit (48 ms)
+  mapWithConcurrency — Edge Cases
+    √ handles an empty list (1 ms)
+
+(node:8036) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 PASS anp-20-ytd-wrapped/test/viewerTemplate.test.js
-(node:10444) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-PASS anp-20-ytd-wrapped/test/ytdReport.test.js
-PASS anp-20-ytd-wrapped/test/wordUtils.test.js
+  buildViewerHtml — Happy Path
+    √ renders the dashboard with all major widgets (122 ms)
+    √ lays the heatmap out GitHub-style: months on top, Mon/Wed/Fri on the left, 366 leap-year cells (18 ms)
+    √ places the writing clock beside sharing (span 7 + span 5, clock first) (15 ms)
+    √ shows month-over-month word deltas on the rhythm bars (14 ms)
+    √ embeds a parseable client script (16 ms)
+    √ puts a hover info button with reading guidance on every card (15 ms)
+    √ uses the dark palette tokens in dark theme (13 ms)
+  buildViewerHtml — Regression (security fixes)
+    √ escapes a hostile dominant word so it cannot break out of the inline script (15 ms)
+    √ escapes note titles against XSS in server-rendered lists (19 ms)
+  buildViewerHtml — Edge Cases
+    √ renders the empty state when there are no notes (22 ms)
+    √ hides the Save report button in the empty state (15 ms)
+
+PASS anp-20-ytd-wrapped/test/launcher.test.js
+  launchYtdViewer — Happy Path
+    √ opens the full-screen viewer and navigates to the plugin page (7 ms)
+  launchYtdViewer — Error Handling
+    √ alerts the user instead of throwing when the viewer cannot open (1 ms)
+
+PASS anp-20-ytd-wrapped/test/ytd-wrapped.test.js
+  plugin entry — Happy Path
+    √ exposes appOption, renderEmbed, and onEmbedCall functions (4 ms)
+    √ appOption opens the full-screen viewer (2 ms)
+    √ renderEmbed returns viewer HTML for valid data (94 ms)
+    √ onEmbedCall rejects unknown actions instead of throwing (2 ms)
+
 PASS anp-20-ytd-wrapped/test/collectYearData.test.js
-PASS anp-20-ytd-wrapped/test/viewerApi.test.js
-PASS anp-20-ytd-wrapped/test/htmlUtils.test.js
-PASS anp-20-ytd-wrapped/test/notesApi.test.js
-  ● Console
-
-    console.warn
-      [YTDWrapped] Poster image exceeds 10MB limit; skipping embed.
-
-    [0m [90m 91 |[39m   }
-     [90m 92 |[39m   [36mif[39m (dataUrl[33m.[39mlength [33m>[39m [33mMAX_IMAGE_DATA_URL_CHARS[39m) {
-    [31m[1m>[22m[39m[90m 93 |[39m     console[33m.[39mwarn([32m"[YTDWrapped] Poster image exceeds 10MB limit; skipping embed."[39m)[33m;[39m
-     [90m    |[39m             [31m[1m^[22m[39m
-     [90m 94 |[39m     [36mreturn[39m [36mnull[39m[33m;[39m
-     [90m 95 |[39m   }
-     [90m 96 |[39m[0m
-
-      at attachImageToNote (anp-20-ytd-wrapped/lib/api/notesApi.js:93:13)
-      at Object.<anonymous> (anp-20-ytd-wrapped/test/notesApi.test.js:90:18)
+  collectYearData — Happy Path (word lab)
+    √ builds cumulative vocabulary growth by month (11 ms)
+    √ computes hapax, token totals, longest words, and top bigrams (5 ms)
+    √ counts the vault timeline across all years without fetching out-of-year content (3 ms)
+    √ derives the longest dry spell and its comeback day (2 ms)
+    √ classifies note styles and size buckets (2 ms)
+    √ collects sharing flags and lifespans for in-year notes only (2 ms)
+    √ aggregates task quadrant, victory, completion time, and task/title vocabularies (6 ms)
+  collectYearData — Happy Path (content anatomy)
+    √ counts structured markdown elements across notes (2 ms)
+  collectYearData — Edge Cases
+    √ returns zeroed aggregates for a year with no notes (1 ms)
+    √ counts a note that carries two selected tags only once (2 ms)
+    √ counts an edit-only day as part of the writing streak (1 ms)
 
 PASS anp-20-ytd-wrapped/test/constants.test.js
-PASS anp-20-ytd-wrapped/test/ytd-wrapped.test.js
-PASS anp-20-ytd-wrapped/test/wordFrequency.test.js
-PASS anp-20-ytd-wrapped/test/monthlyReport.test.js
-PASS anp-20-ytd-wrapped/test/dateUtils.test.js
-PASS anp-20-ytd-wrapped/test/yearStats.test.js
-PASS anp-20-ytd-wrapped/test/renderEmbed.test.js
-PASS anp-20-ytd-wrapped/test/viewerSettings.test.js
-PASS anp-20-ytd-wrapped/test/launcher.test.js
-PASS anp-20-ytd-wrapped/test/settingsApi.test.js
+  Exclusion word sets — Happy Path
+    √ EXCLUSION_WORDS is the union of filler and formatting words (49 ms)
+    √ contains core English stopwords (2 ms)
+    √ contains Amplenote formatting vocabulary (1 ms)
+    √ does not exclude meaningful content words
+  Defaults constants — Happy Path
+    √ raises both word limits to 10000 with a 500 render cap (1 ms)
+    √ keeps the report tag and a 10MB (byte) image cap
+    √ keeps the word-detail cap aligned with the cloud pool (1 ms)
+    √ defines twelve month names and the three embed actions (10 ms)
 
-Test Suites: 18 passed, 18 total
-Tests:       120 passed, 120 total
+PASS anp-20-ytd-wrapped/test/renderEmbed.test.js
+  handleRenderEmbed — Happy Path
+    √ shows a loading placeholder, then returns the dashboard HTML (29 ms)
+  handleRenderEmbed — Error Handling
+    √ returns an escaped error page when data collection fails (7 ms)
+
+PASS anp-20-ytd-wrapped/test/wordFrequency.test.js
+  analyzeWordFrequency — Happy Path (precomputed counter)
+    √ does not refetch note content when a counter is supplied (16 ms)
+  analyzeWordFrequency — Happy Path (fetching fallback)
+    √ fetches each note once and applies the default exclusion set (6 ms)
+  analyzeWordFrequency — Error Handling
+    √ logs per-note fetch failures and still returns a section (2 ms)
+    √ honors a caller-supplied exclude set in the fetching fallback (1 ms)
+
+PASS anp-20-ytd-wrapped/test/onEmbedCall.test.js
+  handleEmbedCall — Happy Path
+    √ opens a note by UUID (10 ms)
+    √ saves a report note and returns its UUID (5 ms)
+    √ applies settings from the prompt and re-renders the embed (2 ms)
+  handleEmbedCall — Edge Cases
+    √ reports cancellation without saving anything (3 ms)
+    √ rejects an out-of-range year without saving (3 ms)
+    √ rejects openNote without a UUID string (2 ms)
+    √ rejects UUID strings that could inject path/query fragments (1 ms)
+    √ rejects unknown actions (1 ms)
+  handleEmbedCall — Error Handling
+    √ converts a failed report write into ok:false with the error message (2 ms)
+
+  console.warn
+    [YTDWrapped] Poster image exceeds 10MB limit; skipping embed.
+
+    [0m [90m 121 |[39m   [36mconst[39m byteLength [33m=[39m [33mMath[39m[33m.[39mmax([35m0[39m[33m,[39m [33mMath[39m[33m.[39mfloor((base64[33m.[39mlength [33m*[39m [35m3[39m) [33m/[39m [35m4[39m) [33m-[39m padding)[33m;[39m
+     [90m 122 |[39m   [36mif[39m (byteLength [33m>[39m [33mMAX_IMAGE_BYTES[39m) {
+    [31m[1m>[22m[39m[90m 123 |[39m     console[33m.[39mwarn([32m"[YTDWrapped] Poster image exceeds 10MB limit; skipping embed."[39m)[33m;[39m
+     [90m     |[39m             [31m[1m^[22m[39m
+     [90m 124 |[39m     [36mreturn[39m [36mnull[39m[33m;[39m
+     [90m 125 |[39m   }
+     [90m 126 |[39m[0m
+
+      at attachImageToNote (anp-20-ytd-wrapped/lib/api/notesApi.js:123:13)
+      at Object.<anonymous> (anp-20-ytd-wrapped/test/notesApi.test.js:123:18)
+
+PASS anp-20-ytd-wrapped/test/notesApi.test.js
+  fetchNoteHandles — Happy Path
+    √ fetches the whole vault group when no tags are given (9 ms)
+    √ preserves tag order under parallel fetching (37 ms)
+    √ de-duplicates notes that carry more than one selected tag (2 ms)
+  getNoteTasks / getNoteContent — Happy Path
+    √ requests tasks including done ones (victory/completion data depends on it) (1 ms)
+    √ fetches note content by uuid handle (2 ms)
+    √ coerces null/undefined content to an empty string (1 ms)
+  createReportNote / writeReportContent / openNote — Happy Path
+    √ creates, writes, and navigates using Amplenote URL shapes (1 ms)
+    √ deletes a report note via the host delete API when available (1 ms)
+    √ deleteReportNote is a safe no-op when the host has no delete API (1 ms)
+  attachImageToNote — Happy Path
+    √ embeds a valid poster data URL and returns its hosted URL (1 ms)
+  attachImageToNote — Edge Cases
+    √ returns null for non-image payloads without calling the host (1 ms)
+    √ returns null for oversize data URLs over the 10MB (decoded-byte) cap (159 ms)
+    √ accepts a large-but-under-cap image measured in bytes (8 ms)
+
+PASS anp-20-ytd-wrapped/test/settingsApi.test.js
+  getExistingSettings — Happy Path
+    √ reads all four setting keys (5 ms)
+  promptForViewerSettings — Happy Path
+    √ parses string answers into numbers and passes them through (1 ms)
+    √ uses input types string/tags/string/text with the tags limit (6 ms)
+  promptForViewerSettings — Regression
+    √ returns null when the user cancels instead of throwing on destructure (1 ms)
+  saveSettings — Happy Path
+    √ persists year, top words, tags, and exclude words (1 ms)
+    √ skips the exclude-words write when undefined is passed (1 ms)
+  alert / getPluginSettingsUrl — Happy Path
+    √ forwards the message to app.alert (1 ms)
+    √ builds the settings URL from the plugin UUID (1 ms)
+    √ does not throw when app.context is absent (1 ms)
+
+PASS anp-20-ytd-wrapped/test/ytdReport.test.js
+  runYtdWrapped — Happy Path
+    √ produces the exact expected markdown and fetches each note's content once (34 ms)
+    √ embeds the poster image at the top when a data URL is supplied (14 ms)
+  runYtdWrapped — Regression
+    √ applies the user's Exclude Words inside the markdown report too (2 ms)
+    √ counts empty notes as zero words (2 ms)
+    √ falls back to a text-only note when poster attachment fails (2 ms)
+  runYtdWrapped — Error Handling
+    √ rejects when called without viewer params (22 ms)
+    √ propagates report write failures instead of swallowing them (3 ms)
+    √ cleans up the orphan report note when the content write fails (3 ms)
+    √ drops empty tag entries so they never reach filterNotes as a blank tag (1 ms)
+
+PASS anp-20-ytd-wrapped/test/dateUtils.test.js
+  localYear / localDayKey — Happy Path
+    √ reads the local calendar year and day (4 ms)
+  localDayKey — Edge Cases
+    √ returns NaN / empty string for invalid input (1 ms)
+  dayKeyToIndex — Happy Path
+    √ maps consecutive calendar days to consecutive integers
+  dayDiff — Happy Path
+    √ returns whole-day differences that ignore DST/time-of-day
+  dayDiff — Edge Cases
+    √ returns null for invalid dates (2 ms)
+  filterByCreatedYear — Happy Path
+    √ keeps only notes created in the target year, preserving order (2 ms)
+  filterByCreatedYear — Edge Cases
+    √ returns an empty array when nothing matches
+  toUUIDs — Happy Path
+    √ maps handles to their uuids
+  buildReportNoteName — Happy Path
+    √ builds a YYMMDD_HHMMSS YTD Wrapper name from the given local date (1 ms)
+    √ uses the same local clock for the date and the time halves (no UTC/local mix) (1 ms)
+    √ defaults to the current date (4 ms)
+
+PASS anp-20-ytd-wrapped/test/monthlyReport.test.js
+  buildMonthlyReportSection — Happy Path
+    √ includes the summary, breakdown heading, and a row per month (3 ms)
+    √ appends the Amplenote table totals row with =sum(above) formulas
+    √ adds the monthly trend footnote with per-month detail lines (1 ms)
+  buildMonthlyReportSection — Edge Cases
+    √ handles an empty breakdown without throwing (1 ms)
+
+PASS anp-20-ytd-wrapped/test/wordUtils.test.js
+  countWords — Happy Path
+    √ counts whitespace-separated words (4 ms)
+  countWords — Edge Cases
+    √ returns 0 for empty and whitespace-only strings (1 ms)
+    √ ignores markdown/formatting scaffolding instead of counting it as words (2 ms)
+    √ coerces null/undefined to 0 words (1 ms)
+  stripMarkdownSyntax — Happy Path
+    √ removes Amplenote HTML comments holding cycleColor JSON (1 ms)
+    √ removes HTML tags such as <mark style=...> (1 ms)
+    √ keeps link text but drops link and image destinations (1 ms)
+    √ removes bare URLs, table formulas, and footnote markers (1 ms)
+  tokenizeForFrequency — Happy Path
+    √ lowercases and returns kept tokens in order (1 ms)
+  tokenizeForFrequency — Edge Cases
+    √ drops filler words, one-letter tokens, and digit-containing tokens
+    √ returns an empty array for empty content (1 ms)
+    √ never leaks Amplenote formatting vocabulary (6 ms)
+  addWordsToCounter — Regression
+    √ counts words colliding with Object.prototype names correctly on null-prototype counters (1 ms)
+    √ returns the same counter object it was given (1 ms)
+  getTopWords — Happy Path
+    √ returns highest counts first, capped at the limit (1 ms)
+  getTopWords — Edge Cases
+    √ returns an empty array for an empty counter
+  parseExcludeWords — Happy Path
+    √ parses comma, whitespace, and newline separated words lowercased (1 ms)
+  parseExcludeWords — Edge Cases
+    √ returns an empty set for nullish and empty input (1 ms)
+  countUniqueWords — Happy Path
+    √ counts distinct keys (2 ms)
+
+PASS anp-20-ytd-wrapped/test/viewerSettings.test.js
+  resolveViewerSettings — Happy Path
+    √ resolves stored settings with parsed tags and merged excludes (6 ms)
+    √ lets overrides win over stored settings (2 ms)
+  resolveViewerSettings — Edge Cases
+    √ falls back to the current year for invalid years (1 ms)
+    √ falls back to the default top-words count when invalid or missing (5 ms)
+    √ clamps top words at the 10000 maximum (2 ms)
+    √ produces an empty tags array for blank tags (1 ms)
+
+PASS anp-20-ytd-wrapped/test/yearStats.test.js
+  collectYearStats — Happy Path
+    √ collects monthly and total stats for the target year (8 ms)
+    √ builds the frequency counter in the same single pass as stats (15 ms)
+    √ formats a summary with the year totals (9 ms)
+  collectYearStats — Regression
+    √ counts an empty note as 0 words (not 1) (3 ms)
+
+PASS anp-20-ytd-wrapped/test/viewerApi.test.js
+  openFullscreenViewer — Happy Path
+    √ opens the embed and navigates to the plugin page (6 ms)
+    √ skips navigation when no plugin UUID is available (1 ms)
+  openFullscreenViewer — Error Handling
+    √ swallows navigation failures (viewer still opens) (2 ms)
+  getStyleProperties — Happy Path / Edge Cases
+    √ returns host style properties when available (1 ms)
+    √ returns empty string when the host function is missing (4 ms)
+    √ returns empty string when the host function throws (1 ms)
+  setEmbedLoadingHtml / rerenderEmbed — Edge Cases
+    √ no-ops safely when context helpers are unavailable (2 ms)
+    √ forwards loading HTML and rerender calls to the host context (2 ms)
+
+PASS anp-20-ytd-wrapped/test/htmlUtils.test.js
+  escapeHtml — Happy Path
+    √ escapes all five HTML-significant characters (2 ms)
+    √ neutralizes script injection attempts in note titles (1 ms)
+  escapeHtml — Edge Cases
+    √ returns empty string for null and undefined (2 ms)
+    √ stringifies numbers (1 ms)
+  formatNumber — Happy Path
+    √ formats with thousands separators (1 ms)
+  formatNumber — Edge Cases
+    √ formats zero and nullish values as 0 (11 ms)
+
+Test Suites: 20 passed, 20 total
+Tests:       144 passed, 144 total
 Snapshots:   0 total
-Time:        9.009 s
+Time:        8.329 s, estimated 13 s
 Ran all test suites matching /anp-20-ytd-wrapped\\test/i.

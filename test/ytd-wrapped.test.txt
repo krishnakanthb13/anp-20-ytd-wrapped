@@ -1,9 +1,9 @@
-﻿Test Report â€” YTD Wrapped (anp-20)
+﻿Test Report — YTD Wrapped (anp-20)
 ====================================
 
-Total test suites   : 18 passed / 18 total
-Total tests         : 120
-Passed              : 120
+Total test suites   : 20 passed / 20 total
+Total tests         : 144
+Passed              : 144
 Failed              : 0
 Skipped             : 0
 Confidence Score    : 9/10
@@ -11,28 +11,37 @@ Regression Coverage : Yes
 
 Suite breakdown (tests per file)
 --------------------------------
-collectYearData.test.js : 9
-constants.test.js       : 7
-dateUtils.test.js       : 6
+asyncUtils.test.js      : 2
+collectYearData.test.js : 11
+constants.test.js       : 8
+dateUtils.test.js       : 11
 htmlUtils.test.js       : 6
 launcher.test.js        : 2
 monthlyReport.test.js   : 4
-notesApi.test.js        : 8
-onEmbedCall.test.js     : 8
+notesApi.test.js        : 13
+onEmbedCall.test.js     : 9
 renderEmbed.test.js     : 2
 settingsApi.test.js     : 9
+tagUtils.test.js        : 2
 viewerApi.test.js       : 8
 viewerSettings.test.js  : 6
-viewerTemplate.test.js  : 10
-wordFrequency.test.js   : 3
-wordUtils.test.js       : 17
+viewerTemplate.test.js  : 11
+wordFrequency.test.js   : 4
+wordUtils.test.js       : 19
 yearStats.test.js       : 4
 ytd-wrapped.test.js     : 4
-ytdReport.test.js       : 7
+ytdReport.test.js       : 9
 
 Regression coverage
 -------------------
 - countWords("") === 0 (empty notes inflated totals by 1)
+- countWords ignores markdown scaffolding (tables, headings, list bullets, comments, code fences)
+- Multi-tag selection dedupes repeated note handles (no double counting)
+- Report filename uses one local clock (no UTC-date/local-time mix)
+- Writing streak uses the same created-or-edited day set as writingDays
+- Null note content is coerced to "" instead of crashing/zeroing a slice
+- Failed report write deletes the orphan note (deleteReportNote best-effort)
+- Empty tag entries are dropped before filterNotes
 - addWordsToCounter on Object.create(null) counters: constructor/tostring/valueof count numerically (security fix)
 - STORY_LINE escaping: hostile dominant word cannot break out of the inline <script> (security fix), exactly one <script> tag
 - promptForViewerSettings cancel returns null instead of throwing on destructure
@@ -43,9 +52,5 @@ Regression coverage
 
 Notes
 -----
-- Initial run: 3 failures, all test-expectation drift, no source bugs:
-  * collectYearData quadrant "avoid" expected 2 -> actual 3 (test fixture's third flagless task; expectation corrected).
-  * viewerTemplate heatmap grid string and dark-theme bg hex asserted pre-restyle values;
-    expectations updated to the current fluid minmax(10px,1fr) grid and #15120f token.
 - Raw Jest output: ytd-wrapped.test.log (this folder).
-- Reminder: commit the test/ folder â€” it is the source of truth before bundling.
+- Reminder: commit the test/ folder — it is the source of truth before bundling.
