@@ -2,11 +2,37 @@
 
 A local, full-screen year-in-review dashboard for Amplenote: your notes, words, tasks, and habits for any chosen year, visualized as an interactive dashboard — plus a downloadable poster image and a markdown report note (`-reports/-ytd-wrapper`).
 
+**Icon:** `insights` (Material icon for the plugin note — see the metadata table under Installation).
+
+**▶ Watch the walkthrough:** https://youtu.be/XzKHxicAWAM
+
 Everything is computed **on your device**. No fetches, webfonts, trackers, or third parties; nothing leaves your PC except the poster image when you explicitly choose "Save report note with image" (it uploads to your own Amplenote account via `attachMedia`).
+
+## Installation
+
+Fastest path: install directly from Amplenote — https://www.amplenote.com/plugins/mHrFLdGF9JWViWTXfKcYoNLc — or create the plugin note manually below.
+
+1. **Create a Plugin Note**: Create a new note in Amplenote (e.g., named "YTD Wrapped Plugin").
+2. **Setup Metadata Table**: At the very top of the note, create a table with the following rows:
+
+| Field | Value |
+| :--- | :--- |
+| `name` | YTD Wrapped |
+| `description` | Full-screen local year-in-review dashboard (word cloud, writing stats, tasks, habits) with poster download and markdown report note. |
+| `icon` | insights |
+| `setting` | YTD_Year |
+| `setting` | Top_Number_of_Words |
+| `setting` | TagS |
+| `setting` | Exclude_Words |
+
+3. **Add Settings**: The four `setting` rows above define the configurable keys the plugin reads via `app.settings` (defaults are applied in code — see Configuration below).
+4. **Insert Code Block**: Below the table, create a single Javascript code block (type ` ```javascript `).
+5. **Paste Compiled Code**: Copy the content from `build/ytd-wrapped.compiled.js` and paste it inside that code block.
+6. **Activate**: Go to **Account Settings** -> **Plugins**, and select the note you just created.
 
 ## Quick Start
 
-1. Add the plugin (`build/ytd-wrapped.compiled.js` after bundling, see Development below).
+1. Add the plugin (see Installation above; the compiled bundle is `build/ytd-wrapped.compiled.js`, regenerated with `node esbuild.js 20`).
 2. Run its app option — the full-screen viewer opens with a loading animation, then your dashboard.
 3. Click **Settings** in the viewer to change year, tags, top-words limit, or excluded words (Amplenote's native prompt). Changes recompute instantly.
 4. Optional: **Download image** for the poster PNG, or **Save report note with image** to store the markdown report + poster in a `-reports/-ytd-wrapper` note.
@@ -49,7 +75,7 @@ All settings live in the plugin settings (edited via the viewer's Settings butto
 
 Limits: cloud considers up to 10,000 words but renders at most 500 at once (spiral layout stays responsive); poster embeds are capped at 10 MB **decoded** (measured in bytes, not base64 characters); note that a report with an extremely high top-words limit can exceed Amplenote's 200k-character per-call markdown cap.
 
-## Development
+## Technical Details (Development)
 
 ```bash
 node esbuild.js 20        # bundle -> build/ytd-wrapped.compiled.js (IIFE)
