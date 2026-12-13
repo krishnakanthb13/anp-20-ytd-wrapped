@@ -16,7 +16,7 @@ var MAX_CLOUD_WORDS = 1e4;
 var MAX_CLOUD_RENDER_WORDS = 500;
 var MAX_TOP_WORDS_SETTING = 1e4;
 var CLOUD_DETAIL_NOTE_LIMIT = 6;
-var CLOUD_DETAIL_WORD_LIMIT = 4e4;
+var CLOUD_DETAIL_WORD_LIMIT = MAX_CLOUD_WORDS;
 var DEFAULT_TOP_WORDS = 25;
 var TAG_INPUT_LIMIT = 10;
 var VAULT_GROUP = "^vault";
@@ -41,14 +41,16 @@ var PROMPT_LABEL_TOP_WORDS = "Limit Number - List of Top Words Trend";
 var PROMPT_LABEL_TAGS = "Select any Particular Tag/s. (Leave it blank for All Tags).";
 var PROMPT_LABEL_EXCLUDE_WORDS = "Exclude Words (paragraph \u2014 comma or line separated, blank = none)";
 var PROMPT_PLACEHOLDER_EXCLUDE_WORDS = "e.g. names, code words, urls you don't want in the cloud";
-var MAX_IMAGE_DATA_URL_CHARS = 10 * 1024 * 1024;
+var MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 // anp-20-ytd-wrapped/lib/api/settingsApi.js
 async function getExistingSettings(app) {
-  const existingYear = await app.settings[SETTING_KEYS.YEAR];
-  const existingTopWords = await app.settings[SETTING_KEYS.TOP_WORDS];
-  const existingTags = await app.settings[SETTING_KEYS.TAGS];
-  const existingExcludeWords = await app.settings[SETTING_KEYS.EXCLUDE_WORDS];
+  const [existingYear, existingTopWords, existingTags, existingExcludeWords] = await Promise.all([
+    app.settings[SETTING_KEYS.YEAR],
+    app.settings[SETTING_KEYS.TOP_WORDS],
+    app.settings[SETTING_KEYS.TAGS],
+    app.settings[SETTING_KEYS.EXCLUDE_WORDS]
+  ]);
   return { existingYear, existingTopWords, existingTags, existingExcludeWords };
 }
 async function promptForViewerSettings(app, { existingYear, existingTopWords, existingTags, existingExcludeWords }) {
@@ -759,7 +761,7 @@ function buildViewerHtml({ data, styleProperties, theme = "light" }) {
       <p class="story">${escapeHtml(buildStoryLine(data))}</p>
     </div>
     <div class="toolbar">
-      <button type="button" id="saveReport" class="primary">${icon("save")}Save report note</button>
+      <button type="button" id="saveReport" class="primary"${isEmpty ? " hidden" : ""}>${icon("save")}Save report note</button>
       <button type="button" id="downloadImage" ${isEmpty ? "hidden" : ""}>${icon("download")}Download poster</button>
       <button type="button" id="toggleSettings">${icon("sliders")}Settings</button>
       <button type="button" id="openReport" hidden>Open report note</button>
@@ -770,7 +772,7 @@ function buildViewerHtml({ data, styleProperties, theme = "light" }) {
   ${isEmpty ? `<div class="empty-state"><h2 style="border:none;margin-top:0">No notes found for ${escapeHtml(data.year)}${data.tagsArray.length ? ` with tags: ${escapeHtml(data.tagsArray.join(", "))}` : ""}</h2><p>Use the Settings button above to change the year or tags \u2014 everything is calculated on this device.</p></div>` : `
   <section class="stats-grid">
     <div class="stat-card">${infoBtn("Notes whose creation date falls in the selected year.")}<div class="stat-icon">${icon("note")}</div><div class="stat-num">${formatNumber(data.totalStats.notesCreated)}</div><div class="stat-label">notes created</div></div>
-    <div class="stat-card">${infoBtn("Total words across all notes created in the year, counted from the raw markdown.")}<div class="stat-icon">${icon("type")}</div><div class="stat-num">${formatNumber(data.totalStats.totalWords)}</div><div class="stat-label">words written</div></div>
+    <div class="stat-card">${infoBtn("Total words across all notes created in the year, counted after stripping markdown and formatting scaffolding.")}<div class="stat-icon">${icon("type")}</div><div class="stat-num">${formatNumber(data.totalStats.totalWords)}</div><div class="stat-label">words written</div></div>
     <div class="stat-card">${infoBtn("Distinct kept words after filler and formatting exclusions \u2014 your active vocabulary size.")}<div class="stat-icon">${icon("book")}</div><div class="stat-num">${formatNumber(data.uniqueWords)}</div><div class="stat-label">unique words</div></div>
     <div class="stat-card">${infoBtn("Distinct days on which you created or edited a note this year.")}<div class="stat-icon">${icon("calendarCheck")}</div><div class="stat-num">${formatNumber(data.writingDays)}</div><div class="stat-label">writing days</div></div>
     <div class="stat-card">${infoBtn("Completed tasks (and how many are still open) across this year's notes.")}<div class="stat-icon">${icon("checkCircle")}</div><div class="stat-num">${formatNumber(data.totalStats.tasksDone)}<span class="stat-sub"> / ${formatNumber(data.totalStats.tasksOpen)} open</span></div><div class="stat-label">tasks done</div></div>
@@ -931,8 +933,8 @@ var STORY_LINE = ${safeStoryJson};
 var ACTIONS = ${JSON.stringify(EMBED_ACTIONS)};
 var MONTHS = DATA.monthNames;
 var PALETTE = ${JSON.stringify(PALETTE)};
-var HERO_ACCENTS = ${JSON.stringify(PALETTE_DARK)};
-var POSTER_PALETTE = ${JSON.stringify(PALETTE_DARK)};
+var DARK_PALETTE = ${JSON.stringify(PALETTE_DARK)};
+var POSTER_PALETTE = DARK_PALETTE;
 var lastReportUuid = null;
 
 function el(tag, cls, text) {
@@ -1021,7 +1023,9 @@ function renderCloud() {
     }
     bw += 2; bh += 2;
     var ok = false, px = cx, py = cy;
-    for (var t = 0; t < 9000; t++) {
+    // Bound total placement work: tighter spiral budget once the cloud is dense.
+    var maxAttempts = placed.length > 250 ? 3500 : 9000;
+    for (var t = 0; t < maxAttempts; t++) {
       var ang = t * 0.22;
       var rr2 = t * 0.55;
       var tx = cx + rr2 * Math.cos(ang);
@@ -1063,7 +1067,7 @@ function renderCloud() {
       btn.style.backgroundClip = "text";
       btn.style.color = "transparent";
     } else if (i < 6) {
-      btn.style.color = HERO_ACCENTS[i % HERO_ACCENTS.length];
+      btn.style.color = DARK_PALETTE[i % DARK_PALETTE.length];
     } else {
       btn.style.color = "#f3ead9";
       btn.style.opacity = String(0.38 + ratio * 0.62);
@@ -1114,10 +1118,16 @@ function showWordDetail(word, btn, scrollIntoViewIfHidden) {
   word.months.forEach(function (c, i) { if (c > 0) monthBits.push(MONTHS[i] + " \xD7" + c); });
   if (monthBits.length) panel.appendChild(el("p", "muted", monthBits.join(" \xB7 ")));
 
-  if (word.notes && word.notes.length) {
-    panel.appendChild(el("p", "", "In these notes (click to open):"));
+  // When a month filter is active, only show notes created in that month so the
+  // detail panel agrees with the month-scoped counts.
+  var detailNotes = word.notes || [];
+  if (month >= 0) {
+    detailNotes = detailNotes.filter(function (n) { return new Date(n.created).getMonth() === month; });
+  }
+  if (detailNotes.length) {
+    panel.appendChild(el("p", "", month >= 0 ? "In these notes this month (click to open):" : "In these notes (click to open):"));
     var ul = el("ul");
-    word.notes.forEach(function (n) {
+    detailNotes.forEach(function (n) {
       var li = el("li");
       var b = el("button", "link-btn js-open-note", n.name);
       b.type = "button";
@@ -1127,6 +1137,8 @@ function showWordDetail(word, btn, scrollIntoViewIfHidden) {
       ul.appendChild(li);
     });
     panel.appendChild(ul);
+  } else if (month >= 0 && word.notes && word.notes.length) {
+    panel.appendChild(el("p", "muted", "No tracked notes for this word were created in " + MONTHS[month] + "."));
   }
   wireOpenNoteButtons(panel);
   if (scrollIntoViewIfHidden) {
@@ -1513,7 +1525,11 @@ async function fetchNoteHandles(app, tagsArray) {
     const perTagResults = await Promise.all(
       tagsArray.map((tag) => app.filterNotes({ tag, group: VAULT_GROUP }))
     );
-    return perTagResults.flat();
+    const byUuid = /* @__PURE__ */ new Map();
+    for (const handle of perTagResults.flat()) {
+      if (handle && handle.uuid && !byUuid.has(handle.uuid)) byUuid.set(handle.uuid, handle);
+    }
+    return [...byUuid.values()];
   }
   return app.filterNotes({ group: VAULT_GROUP });
 }
@@ -1521,13 +1537,21 @@ async function getNoteTasks(app, uuid) {
   return app.getNoteTasks({ uuid }, { includeDone: true });
 }
 async function getNoteContent(app, uuid) {
-  return app.getNoteContent({ uuid });
+  const content = await app.getNoteContent({ uuid });
+  return content ?? "";
 }
 async function createReportNote(app, name, tags) {
   return app.createNote(name, tags);
 }
 async function writeReportContent(app, uuid, content) {
   return app.replaceNoteContent({ uuid }, content);
+}
+async function deleteReportNote(app, uuid) {
+  if (typeof app.deleteNote === "function") {
+    await app.deleteNote({ uuid });
+  } else if (typeof app.trashNote === "function") {
+    await app.trashNote({ uuid });
+  }
 }
 async function openNote(app, uuid) {
   return app.navigate(`https://www.amplenote.com/notes/${uuid}`);
@@ -1536,7 +1560,11 @@ async function attachImageToNote(app, uuid, dataUrl) {
   if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
     return null;
   }
-  if (dataUrl.length > MAX_IMAGE_DATA_URL_CHARS) {
+  const comma = dataUrl.indexOf(",");
+  const base64 = comma >= 0 ? dataUrl.slice(comma + 1) : "";
+  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+  const byteLength = Math.max(0, Math.floor(base64.length * 3 / 4) - padding);
+  if (byteLength > MAX_IMAGE_BYTES) {
     console.warn("[YTDWrapped] Poster image exceeds 10MB limit; skipping embed.");
     return null;
   }
@@ -1554,24 +1582,46 @@ async function attachImageToNote(app, uuid, dataUrl) {
 }
 
 // anp-20-ytd-wrapped/lib/utils/dateUtils.js
+function localYear(value) {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? NaN : d.getFullYear();
+}
+function localDayKey(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function dayKeyToIndex(day) {
+  const [y, m, d] = String(day).split("-").map(Number);
+  if (!y || !m || !d) return NaN;
+  return Date.UTC(y, m - 1, d) / 864e5;
+}
+function dayDiff(from, to) {
+  const a = new Date(from);
+  const b = new Date(to);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return null;
+  const aIdx = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const bIdx = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return (bIdx - aIdx) / 864e5;
+}
 function filterByCreatedYear(noteHandles, year) {
-  return noteHandles.filter((item) => {
-    const createdYear = new Date(item.created).getFullYear();
-    return createdYear === year;
-  });
+  return noteHandles.filter((item) => localYear(item.created) === year);
 }
 function toUUIDs(noteHandles) {
   return noteHandles.map((item) => item.uuid);
 }
 function buildReportNoteName(now = /* @__PURE__ */ new Date()) {
-  const YYMMDD = now.toISOString().slice(2, 10).replace(/-/g, "");
-  const HHMMSS = now.toTimeString().slice(0, 8).replace(/:/g, "");
-  return `${YYMMDD}_${HHMMSS} YTD Wrapper`;
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = `${String(now.getFullYear()).slice(2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const hms = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `${ymd}_${hms} YTD Wrapper`;
 }
 
 // anp-20-ytd-wrapped/lib/utils/wordUtils.js
 function countWords(markdown) {
-  const trimmed = markdown.trim();
+  const text = stripMarkdownSyntax(String(markdown ?? "")).replace(/^\s*\|?[\s:|-]+\|[\s:|-]*$/gm, " ").replace(/\|/g, " ").replace(/^\s{0,3}#{1,6}\s+/gm, " ").replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, " ").replace(/[*`~]/g, " ");
+  const trimmed = text.trim();
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 function stripMarkdownSyntax(content) {
@@ -1600,6 +1650,58 @@ function countUniqueWords(wordCounter) {
   return Object.keys(wordCounter).length;
 }
 
+// anp-20-ytd-wrapped/lib/utils/asyncUtils.js
+async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  const workerCount = Math.max(1, Math.min(limit, items.length));
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const index = next++;
+      if (index >= items.length) return;
+      results[index] = await fn(items[index], index);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+// anp-20-ytd-wrapped/lib/features/noteRecords.js
+var FETCH_CONCURRENCY = 6;
+async function fetchNoteRecords(app, handles, excludeSet) {
+  return mapWithConcurrency(handles, FETCH_CONCURRENCY, async (note) => {
+    const [tasksResult, contentResult] = await Promise.allSettled([
+      getNoteTasks(app, note.uuid),
+      getNoteContent(app, note.uuid)
+    ]);
+    let tasks = [];
+    let tasksFailed = false;
+    if (tasksResult.status === "fulfilled") {
+      tasks = tasksResult.value || [];
+    } else {
+      tasksFailed = true;
+      console.error(`Error getting tasks for note ${note.uuid}:`, tasksResult.reason);
+    }
+    let markdown = "";
+    let contentFailed = false;
+    if (contentResult.status === "fulfilled") {
+      markdown = contentResult.value ?? "";
+    } else {
+      contentFailed = true;
+      console.error(`Error getting content for note ${note.uuid}:`, contentResult.reason);
+    }
+    return {
+      note,
+      tasks,
+      tasksFailed,
+      markdown,
+      contentFailed,
+      wordCount: contentFailed ? 0 : countWords(markdown),
+      tokens: contentFailed ? [] : tokenizeForFrequency(markdown, excludeSet)
+    };
+  });
+}
+
 // anp-20-ytd-wrapped/lib/features/collectYearData.js
 async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
   const allHandles = await fetchNoteHandles(app, tagsArray);
@@ -1608,9 +1710,9 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
   {
     const seenVault = /* @__PURE__ */ new Set();
     for (const handle of allHandles) {
-      if (!handle || seenVault.has(handle.uuid)) continue;
+      if (!handle || !handle.uuid || seenVault.has(handle.uuid)) continue;
       seenVault.add(handle.uuid);
-      const handleYear = new Date(handle.created).getFullYear();
+      const handleYear = localYear(handle.created);
       if (Number.isFinite(handleYear)) vaultYearCounts[handleYear] = (vaultYearCounts[handleYear] || 0) + 1;
     }
   }
@@ -1654,7 +1756,8 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
   };
   const addWritingDay = (timestamp) => {
     if (!timestamp) return;
-    const day = String(timestamp).slice(0, 10);
+    const day = localDayKey(timestamp);
+    if (!day) return;
     if (parseInt(day.slice(0, 4), 10) === year) writingDaySet.add(day);
   };
   const addClockEvent = (date) => {
@@ -1668,10 +1771,13 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
     const mid = Math.floor(sorted.length / 2);
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   };
-  for (const note of noteHandles) {
+  const records = await fetchNoteRecords(app, noteHandles, excludeSet);
+  for (const record of records) {
+    const { note, tasks, tasksFailed, markdown, contentFailed, wordCount, tokens } = record;
     const createdDate = new Date(note.created);
     const updatedDate = new Date(note.updated);
     const createdMonth = createdDate.getMonth();
+    if (!Number.isFinite(createdMonth)) continue;
     const noteName = note.name || "Untitled Note";
     monthlyStats[createdMonth].notesCreated++;
     totalStats.notesCreated++;
@@ -1687,17 +1793,18 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
     else if (note.shared) sharing.shared++;
     else if (note.archived) sharing.archived++;
     else sharing.private++;
-    const lifespanDays = (updatedDate - createdDate) / 864e5;
-    if (Number.isFinite(lifespanDays) && lifespanDays > 0) lifespanDaysList.push(lifespanDays);
-    if (String(note.updated).slice(0, 10) !== String(note.created).slice(0, 10)) revisitedNotes++;
+    const lifespanDays = dayDiff(note.created, note.updated);
+    if (lifespanDays != null && lifespanDays > 0) lifespanDaysList.push(lifespanDays);
+    const createdDayKey = localDayKey(note.created);
+    const updatedDayKey = localDayKey(note.updated);
+    if (createdDayKey && updatedDayKey && updatedDayKey !== createdDayKey) revisitedNotes++;
     for (const tag of note.tags || []) {
       tagCounter[tag] = (tagCounter[tag] || 0) + 1;
     }
     if (!note.name || !String(note.name).trim()) untitledNotes++;
     else addWordsToCounter(titleWordCounter, tokenizeForFrequency(String(note.name), excludeSet));
     let taskTotal = 0, tasksDone = 0, tasksDismissed = 0;
-    try {
-      const tasks = await getNoteTasks(app, note.uuid);
+    if (!tasksFailed) {
       taskTotal = tasks.length;
       for (const task of tasks) {
         if (!task) continue;
@@ -1718,23 +1825,19 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
         const createdMs = taskTsMs(task.createdAt);
         const completedMs = taskTsMs(task.completedAt);
         if (createdMs != null && completedMs != null && completedMs >= createdMs) {
-          completionDays.push((completedMs - createdMs) / 864e5);
+          const days = dayDiff(createdMs, completedMs);
+          if (days != null) completionDays.push(days);
         }
       }
       monthlyStats[createdMonth].taskCount += taskTotal;
       totalStats.totalTasks += taskTotal;
       totalStats.tasksDone += tasksDone;
       totalStats.tasksDismissed += tasksDismissed;
-    } catch (error) {
-      console.error(`Error getting tasks for note ${note.uuid}:`, error);
     }
-    let wordCount = 0;
-    try {
-      const markdown = await getNoteContent(app, note.uuid);
-      wordCount = countWords(markdown);
+    if (!contentFailed) {
       monthlyStats[createdMonth].wordCount += wordCount;
       totalStats.totalWords += wordCount;
-      const createdDay = String(note.created).slice(0, 10);
+      const createdDay = localDayKey(note.created);
       if (createdDay && wordCount > 0) {
         dailyWordCounts[createdDay] = (dailyWordCounts[createdDay] || 0) + wordCount;
       }
@@ -1747,7 +1850,6 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
       contentAnatomy.listItems += countMatches(/^\s*(?:[-*+]|\d+\.)\s/gm);
       contentAnatomy.quotes += countMatches(/^\s*>\s?/gm);
       contentAnatomy.footnotes += countMatches(/\[\^[^\]]+\]/g);
-      const tokens = tokenizeForFrequency(markdown, excludeSet);
       const perNoteCounter = /* @__PURE__ */ Object.create(null);
       addWordsToCounter(perNoteCounter, tokens);
       for (let t = 0; t + 1 < tokens.length; t++) {
@@ -1790,8 +1892,6 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
           }
         }
       }
-    } catch (error) {
-      console.error(`Error getting content for note ${note.uuid}:`, error);
     }
     noteDetails.push({
       uuid: note.uuid,
@@ -1830,14 +1930,14 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
   }
   let longestStreakDays = 0;
   {
-    const days = Object.keys(dailyWordCounts).sort();
+    const days = [...writingDaySet].sort();
     let run = 0;
-    let prevTs = null;
+    let prevIndex = null;
     for (const day of days) {
-      const ts = Date.parse(day + "T00:00:00Z");
-      run = prevTs != null && ts - prevTs === 864e5 ? run + 1 : 1;
+      const index = dayKeyToIndex(day);
+      run = prevIndex != null && index - prevIndex === 1 ? run + 1 : 1;
       if (run > longestStreakDays) longestStreakDays = run;
-      prevTs = ts;
+      prevIndex = index;
     }
   }
   let busiestWriteSlot = null;
@@ -1867,7 +1967,7 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
   {
     const days = [...writingDaySet].sort();
     for (let i = 1; i < days.length; i++) {
-      const gap = Math.round((Date.parse(days[i] + "T00:00:00Z") - Date.parse(days[i - 1] + "T00:00:00Z")) / 864e5) - 1;
+      const gap = dayKeyToIndex(days[i]) - dayKeyToIndex(days[i - 1]) - 1;
       if (gap > 0 && (!longestDrySpell || gap > longestDrySpell.days)) {
         longestDrySpell = { days: gap, before: days[i - 1], after: days[i] };
       }
@@ -1924,16 +2024,14 @@ async function collectYearData(app, { year, tagsArray, excludeSet, topWords }) {
     titleTopWords: getTopWords(titleWordCounter, 8).map(([word, count]) => ({ word, count })),
     avgWordsPerNote: noteHandles.length ? Math.round(totalStats.totalWords / noteHandles.length) : 0,
     cloudWords,
-    reportTopWords: getTopWords(globalCounter, topWords || DEFAULT_TOP_WORDS).map(([word, count]) => ({ word, count })),
+    // The viewer's top-words widget renders at most 10 rows; ship only that many
+    // to keep the embedded payload small. The markdown report has its own list.
+    reportTopWords: getTopWords(globalCounter, Math.min(topWords || DEFAULT_TOP_WORDS, 10)).map(([word, count]) => ({ word, count })),
     monthlyTopWord: monthlyCounters.map((counter) => {
       const top = getTopWords(counter, 1);
       return top.length ? top[0][0] : null;
     }),
-    busiestMonth: {
-      index: busiestMonthIndex,
-      name: MONTH_NAMES[busiestMonthIndex],
-      wordCount: monthlyStats[busiestMonthIndex] ? monthlyStats[busiestMonthIndex].wordCount : 0
-    },
+    busiestMonth: totalStats.totalWords > 0 ? { index: busiestMonthIndex, name: MONTH_NAMES[busiestMonthIndex], wordCount: monthlyStats[busiestMonthIndex].wordCount } : null,
     dominantWord: cloudWords.length ? { word: cloudWords[0].word, count: cloudWords[0].count } : null,
     longestNotes: [...noteDetails].sort((a, b) => b.wordCount - a.wordCount).slice(0, 5),
     mostTaskedNotes: noteDetails.filter((n) => n.taskTotal > 0).sort((a, b) => b.taskTotal - a.taskTotal).slice(0, 5),
@@ -2241,6 +2339,11 @@ var FORMATTING_WORDS = /* @__PURE__ */ new Set([
 ]);
 var EXCLUSION_WORDS = /* @__PURE__ */ new Set([...FILLER_WORDS, ...FORMATTING_WORDS]);
 
+// anp-20-ytd-wrapped/lib/utils/tagUtils.js
+function parseTags(tagNames) {
+  return String(tagNames ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
+}
+
 // anp-20-ytd-wrapped/lib/features/viewerSettings.js
 async function resolveViewerSettings(app, overrides = {}) {
   const existing = await getExistingSettings(app);
@@ -2255,7 +2358,7 @@ async function resolveViewerSettings(app, overrides = {}) {
   topWords = Math.min(topWords, MAX_TOP_WORDS_SETTING);
   const tagNames = String(overrides.tagNames ?? existing.existingTags ?? "");
   const excludeWordsStr = String(overrides.excludeWords ?? existing.existingExcludeWords ?? "");
-  const tagsArray = tagNames ? tagNames.split(",").map((tag) => tag.trim()).filter(Boolean) : [];
+  const tagsArray = parseTags(tagNames);
   const excludeSet = /* @__PURE__ */ new Set([...EXCLUSION_WORDS, ...parseExcludeWords(excludeWordsStr)]);
   return { year, topWords, tagNames, tagsArray, excludeWordsStr, excludeSet };
 }
@@ -2301,7 +2404,7 @@ async function handleRenderEmbed(app) {
     });
     const styleProperties = await getStyleProperties(app);
     return buildViewerHtml({
-      theme: app.context && app.context.lightDarkMode === "dark" ? "dark" : "light",
+      theme: isDark ? "dark" : "light",
       data,
       styleProperties
     });
@@ -2323,7 +2426,7 @@ function buildMonthlyReportSection(formattedStats) {
   finalResults += `${formattedStats.summary}`;
   finalResults += `---`;
   finalResults += `
-# <mark style="color:undefined;">**Monthly Breakdown:**<!-- {"cycleColor":"60"} --></mark>`;
+# <mark>**Monthly Breakdown:**<!-- {"cycleColor":"60"} --></mark>`;
   monthlyTrendText += `**Monthly Breakdown:**`;
   finalResults += `
 | | | | | |`;
@@ -2351,13 +2454,14 @@ ${monthlyTrendFootnote}`;
 }
 
 // anp-20-ytd-wrapped/lib/features/wordFrequency.js
-async function analyzeWordFrequency(noteUUIDs, app, { topWordsToShow, year, topWords, tagNames, wordCounter: precomputedWordCounter }) {
+async function analyzeWordFrequency(noteUUIDs, app, { topWordsToShow, year, topWords, tagNames, wordCounter: precomputedWordCounter, excludeSet }) {
   let wordCounter = precomputedWordCounter || /* @__PURE__ */ Object.create(null);
   if (!precomputedWordCounter) {
+    const exclusions = excludeSet || EXCLUSION_WORDS;
     for (const uuid of noteUUIDs) {
       try {
         const content = await getNoteContent(app, uuid);
-        addWordsToCounter(wordCounter, tokenizeForFrequency(content, EXCLUSION_WORDS));
+        addWordsToCounter(wordCounter, tokenizeForFrequency(content, exclusions));
       } catch (error) {
         console.error(`Error processing note ${uuid}:`, error);
       }
@@ -2367,7 +2471,7 @@ async function analyzeWordFrequency(noteUUIDs, app, { topWordsToShow, year, topW
   let section = ``;
   section += `---`;
   section += `
-# <mark style="color:undefined;">**Word Frequency Analysis**<!-- {"cycleColor":"57"} --></mark>
+# <mark>**Word Frequency Analysis**<!-- {"cycleColor":"57"} --></mark>
 `;
   section += `Showing top ${topWordsToShow} words.
 `;
@@ -2406,7 +2510,8 @@ var collectYearStats = async (noteHandlesz, app, year = (/* @__PURE__ */ new Dat
     totalTasks: 0,
     totalWords: 0
   };
-  for (const note of noteHandlesz) {
+  const records = await fetchNoteRecords(app, noteHandlesz, excludeSet);
+  for (const { note, tasks, tasksFailed, wordCount, tokens, contentFailed } of records) {
     const createdDate = new Date(note.created);
     const updatedDate = new Date(note.updated);
     const createdYear = createdDate.getFullYear();
@@ -2420,28 +2525,21 @@ var collectYearStats = async (noteHandlesz, app, year = (/* @__PURE__ */ new Dat
       monthlyStats[updatedDate.getMonth()].notesUpdated++;
       totalStats.notesUpdated++;
     }
-    try {
-      const tasks = await getNoteTasks(app, note.uuid);
+    if (!tasksFailed) {
       const taskCount = tasks.length;
       if (createdYear === year) {
         monthlyStats[createdMonth].taskCount += taskCount;
       }
       totalStats.totalTasks += taskCount;
-    } catch (error) {
-      console.error(`Error getting tasks for note ${note.uuid}:`, error);
     }
-    try {
-      const markdown = await getNoteContent(app, note.uuid);
-      const wordCount = countWords(markdown);
+    if (!contentFailed) {
       if (createdYear === year) {
         monthlyStats[createdMonth].wordCount += wordCount;
       }
       totalStats.totalWords += wordCount;
       if (createdYear === year) {
-        addWordsToCounter(wordCounter, tokenizeForFrequency(markdown, excludeSet));
+        addWordsToCounter(wordCounter, tokens);
       }
-    } catch (error) {
-      console.error(`Error getting content for note ${note.uuid}:`, error);
     }
   }
   return {
@@ -2452,7 +2550,7 @@ var collectYearStats = async (noteHandlesz, app, year = (/* @__PURE__ */ new Dat
     // Helper function to get formatted stats
     getFormattedStats() {
       return {
-        summary: `# <mark style="color:undefined;">**Year ${year} Summary:**<!-- {"cycleColor":"56"} --></mark>
+        summary: `# <mark>**Year ${year} Summary:**<!-- {"cycleColor":"56"} --></mark>
 | | |
 |-|-|
 |**Total Notes Created**|${totalStats.notesCreated}|
@@ -2476,7 +2574,7 @@ async function runYtdWrapped(app, params) {
     throw new Error("runYtdWrapped requires viewer params (zYear, topWords, tagNames).");
   }
   const { zYear, topWords, tagNames, excludeWords, imageDataUrl } = params;
-  const tagsArray = tagNames ? tagNames.split(",").map((tag) => tag.trim()) : [];
+  const tagsArray = parseTags(tagNames);
   const noteHandles = filterByCreatedYear(await fetchNoteHandles(app, tagsArray), zYear);
   const noteUUIDs = toUUIDs(noteHandles);
   const excludeSet = /* @__PURE__ */ new Set([...EXCLUSION_WORDS, ...parseExcludeWords(excludeWords)]);
@@ -2489,7 +2587,8 @@ async function runYtdWrapped(app, params) {
     year: zYear,
     topWords,
     tagNames,
-    wordCounter: yearEndStats.wordCounter
+    wordCounter: yearEndStats.wordCounter,
+    excludeSet
   });
   const ytdwNoteName = buildReportNoteName();
   const ytdwnoteUUID = await createReportNote(app, ytdwNoteName, [REPORT_TAG]);
@@ -2510,11 +2609,21 @@ async function runYtdWrapped(app, params) {
       console.error("[YTDWrapped] Could not embed poster image, saving text only:", error);
     }
   }
-  await writeReportContent(app, ytdwnoteUUID, reportContent);
+  try {
+    await writeReportContent(app, ytdwnoteUUID, reportContent);
+  } catch (error) {
+    try {
+      await deleteReportNote(app, ytdwnoteUUID);
+    } catch (cleanupError) {
+      console.error("[YTDWrapped] Could not clean up orphan report note:", cleanupError);
+    }
+    throw error;
+  }
   return { noteUUID: ytdwnoteUUID, noteName: ytdwNoteName, imageEmbedded };
 }
 
 // anp-20-ytd-wrapped/lib/features/onEmbedCall.js
+var NOTE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 async function handleEmbedCall(app, action, payload = {}) {
   try {
     switch (action) {
@@ -2551,8 +2660,8 @@ async function handleEmbedCall(app, action, payload = {}) {
       }
       case EMBED_ACTIONS.OPEN_NOTE: {
         const uuid = payload.noteUUID || payload.uuid;
-        if (!uuid || typeof uuid !== "string") {
-          return { ok: false, error: "Missing note UUID." };
+        if (!uuid || typeof uuid !== "string" || !NOTE_ID_PATTERN.test(uuid)) {
+          return { ok: false, error: "Missing or invalid note UUID." };
         }
         await openNote(app, uuid);
         return { ok: true };
