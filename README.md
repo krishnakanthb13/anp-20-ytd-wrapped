@@ -34,7 +34,7 @@ Everything is computed **on your device**. No fetches, webfonts, trackers, or th
 - **Poster image** (`ytd-wrapped-{year}.png`, 1600×2100): dark structured canvas with year, scope, story line, headline stats, word cloud, monthly rhythm, and month themes. Rendered locally; if the sandbox blocks download, an on-page preview lets you right-click/long-press to save.
 - **Report note**: markdown summary + monthly breakdown table + word-frequency analysis, optionally with the poster embedded at the top, tagged `-reports/-ytd-wrapper`.
 
-**Word hygiene** — the cloud and report exclude English filler words *and* Amplenote's own formatting vocabulary (`cycleColor`, `colwidth`, `<mark style>` tokens, URL fragments…), and the tokenizer strips markdown syntax (comments, tags, link destinations, table formulas) before counting. See `../common-issues-and-fixes/word-exclusion-list.md`. Your own Exclude Words setting layers on top.
+**Word hygiene** — the cloud and report exclude English filler words *and* Amplenote's own formatting vocabulary (`cycleColor`, `colwidth`, `<mark style>` tokens, URL fragments…), and the tokenizer strips markdown syntax (comments, tags, link destinations, table formulas) before counting. Displayed word counts strip the same scaffolding (table pipes/separators, headings, list bullets, code-fence ticks, HTML comments) so formatting never inflates "words written". See `../common-issues-and-fixes/word-exclusion-list.md`. Your own Exclude Words setting layers on top.
 
 ## Configuration
 
@@ -47,7 +47,7 @@ All settings live in the plugin settings (edited via the viewer's Settings butto
 | Tags | `TagS` | all tags | Native tag picker, up to 10 |
 | Exclude words | `Exclude_Words` | none | Paragraph input, comma/line separated |
 
-Limits: cloud considers up to 10,000 words but renders at most 500 at once (spiral layout stays responsive); poster embeds cap at 10 MB; note that a report with an extremely high top-words limit can exceed Amplenote's 200k-character per-call markdown cap.
+Limits: cloud considers up to 10,000 words but renders at most 500 at once (spiral layout stays responsive); poster embeds are capped at 10 MB **decoded** (measured in bytes, not base64 characters); note that a report with an extremely high top-words limit can exceed Amplenote's 200k-character per-call markdown cap.
 
 ## Development
 
@@ -58,7 +58,7 @@ $env:NODE_OPTIONS="--experimental-vm-modules"; npx jest "anp-20-ytd-wrapped/test
 
 - Entry: `ytd-wrapped.js` (exports `appOption`, `renderEmbed`, `onEmbedCall`).
 - Code: `lib/` — `api/` (the only modules touching `app.*`), `constants/`, `utils/`, `features/`, `ui/viewerTemplate.js` (dashboard HTML/CSS/client script/poster canvas).
-- Tests: `test/` — 18 Jest suites / 119 tests (see `test/ytd-wrapped.test.md`).
+- Tests: `test/` — 20 Jest suites / 144 tests (see `test/ytd-wrapped.test.md`).
 - Security: `SECURITY.md` (audit + resolved-warning follow-up).
 - Learn more: `CODE_DOCUMENTATION.md` (implementation), `DESIGN_PHILOSOPHY.md` (why).
 
@@ -70,6 +70,9 @@ $env:NODE_OPTIONS="--experimental-vm-modules"; npx jest "anp-20-ytd-wrapped/test
 - Changed: top-words setting ceiling 500 → 10,000; cloud pool 200 → 10,000 words (500 rendered live); calmer serif/sans type system with SVG icons on all cards.
 - Changed: exclusion criteria expanded (full stopwords + Amplenote formatting words + pre-tokenize syntax stripping); Exclude Words now also apply in the saved markdown report.
 - Fixed: empty notes counted as 1 word; report write failures now surface instead of false success; counters corrupted by words like "constructor" (null-prototype counters); story line now script-escaped JSON.
+- Fixed (integrity audit): multi-tag scope no longer double-counts notes (handles deduped by UUID); displayed word counts strip markdown/formatting scaffolding; local-timezone year/day bucketing is consistent and the report filename uses one clock; the writing streak counts edit-only days like `writingDays` does.
+- Fixed (robustness): null note content is coerced to empty; a failed report write deletes its orphan note; empty tag entries are dropped; note-open payloads are UUID-validated; `Save report` is hidden on the empty state; the poster cap is measured in decoded bytes; primary/secondary aggregation now share one bounded-concurrency note fetcher.
+- Fixed (docs): report `markdown` no longer emits `style="color:undefined;"` on `<mark>` headings.
 
 ## Contributing & License
 

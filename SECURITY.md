@@ -2,6 +2,38 @@
 **Date**: 2026-12-13
 **Auditor**: Agent
 
+## Integrity & Robustness Follow-up — 2026-12-13
+**Date**: 2026-12-13
+**Auditor**: Agent
+
+| Severity  | Count |
+|-----------|-------|
+| 🔴 Critical | 0 |
+| 🟡 Warning  | 0 |
+| 🟢 Passed   | 16 |
+
+No new security issues. The privacy boundary is unchanged: still no
+`fetch`/`XHR`/`WebSocket`/storage in `lib/`, and all note-derived strings still reach
+HTML via `escapeHtml` (server) or `textContent` (client) with `jsonForScript` for the
+embedded `DATA`/`STORY_LINE`. Hardening done in this pass:
+
+- **Note-open payload validation** (`lib/features/onEmbedCall.js`) — the `openNote`
+  UUID now must match `^[A-Za-z0-9_-]{1,64}$` before it is interpolated into an
+  Amplenote URL, so an arbitrary iframe payload cannot inject path/query fragments.
+- **Poster byte cap** (`lib/api/notesApi.js`) — the `data:image/` size check now
+  measures **decoded bytes** (`MAX_IMAGE_BYTES = 10 MB`) instead of base64 characters,
+  matching the advertised limit and rejecting genuinely oversized uploads.
+- **Null-content coercion** (`lib/api/notesApi.js`) — `getNoteContent` returns `""` for
+  null/undefined so one missing note cannot crash or zero a whole aggregation slice.
+- **Orphan cleanup** (`lib/features/ytdReport.js`) — a failed report content write now
+  best-effort deletes the just-created note (no leaked empty note).
+- **Integrity (non-security)** — multi-tag notes are deduplicated by UUID (no double
+  counting); displayed word counts strip markdown scaffolding; local-time bucketing and
+  the report filename are consistent; the report's `<mark>` headings no longer emit
+  `style="color:undefined;"`.
+
+---
+
 ## Follow-up Audit — 2026-12-13 (warnings resolved)
 **Date**: 2026-12-13
 **Auditor**: Agent
