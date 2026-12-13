@@ -33,12 +33,12 @@ const rows = MONTHS.map(m => (m === "January"
   : m === "December" ? { m, c: 1, u: 1, t: 1, w: 3 } : { m, c: 0, u: 0, t: 0, w: 0 }));
 const trend = "**Monthly Breakdown:**" + rows.map(r => `\n${r.m}: notesCreated: ${r.c}, notesUpdated: ${r.u}, taskCount: ${r.t}, wordCount: ${r.w}`).join("");
 const expectedExact =
-  `# <mark style="color:undefined;">**Year 2024 Summary:**<!-- {"cycleColor":"56"} --></mark>\n| | |\n|-|-|\n|**Total Notes Created**|2|\n|**Total Notes Updated**|2|\n|**Total Tasks**|3|\n|**Total Words**|8|\n\n` +
-  `---\n# <mark style="color:undefined;">**Monthly Breakdown:**<!-- {"cycleColor":"60"} --></mark>` +
+  `# <mark>**Year 2024 Summary:**<!-- {"cycleColor":"56"} --></mark>\n| | |\n|-|-|\n|**Total Notes Created**|2|\n|**Total Notes Updated**|2|\n|**Total Tasks**|3|\n|**Total Words**|8|\n\n` +
+  `---\n# <mark>**Monthly Breakdown:**<!-- {"cycleColor":"60"} --></mark>` +
   `\n| | | | | |\n|-|-|-|-|-|\n|**Month**|**Notes Created**|**Notes Last Updated**|**Task Count**|**Word Count**|` +
   rows.map(r => `\n|**${r.m}**|${r.c}|${r.u}|${r.t}|${r.w}|`).join("") +
   `\n|**Total:**|=sum(above)|=sum(above)|=sum(above)|=sum(above)|\n\n\n[Monthly Trend Text][^YTDW]\n[^YTDW]: []()${trend}\n` +
-  `---\n# <mark style="color:undefined;">**Word Frequency Analysis**<!-- {"cycleColor":"57"} --></mark>\n` +
+  `---\n# <mark>**Word Frequency Analysis**<!-- {"cycleColor":"57"} --></mark>\n` +
   `Showing top 2 words.\n| | |\n|-|-|\n| **Word** | **Count** |\n| world | 3 |\n| hello | 2 |` +
   `\n\nTotal unique words found: 3.\n\n---` +
   `\n> You can navigate to the [AN Plugin Settings](https://www.amplenote.com/account/plugins/plug-123) and update the parameters in the settings based on your requirements.\n> This report is generated at: X.\n> *User Input Details:* **Year:** 2024; **Limit:** 2; **Tags:** [All]`;
@@ -108,5 +108,27 @@ describe("runYtdWrapped — Error Handling", () => {
       replaceNoteContent: jest.fn(async () => { throw new Error("write exploded"); }),
     });
     await expect(runYtdWrapped(app, { zYear: 2024, topWords: 2, tagNames: "" })).rejects.toThrow(/write exploded/);
+  });
+
+  it("cleans up the orphan report note when the content write fails", async () => {
+    const errSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const deleteNote = jest.fn(async () => {});
+    const { app } = makeApp({
+      replaceNoteContent: jest.fn(async () => { throw new Error("write exploded"); }),
+      deleteNote,
+    });
+    await expect(runYtdWrapped(app, { zYear: 2024, topWords: 2, tagNames: "" })).rejects.toThrow(/write exploded/);
+    expect(deleteNote).toHaveBeenCalledWith({ uuid: "new-uuid" });
+    errSpy.mockRestore();
+  });
+
+  it("drops empty tag entries so they never reach filterNotes as a blank tag", async () => {
+    const { app } = makeApp();
+    const filterNotes = jest.fn(async () => []);
+    app.filterNotes = filterNotes;
+    await runYtdWrapped(app, { zYear: 2024, topWords: 2, tagNames: "a,,b" });
+    // Handles fetched per real tag only; empty tag is dropped before fetching.
+    expect(filterNotes).toHaveBeenCalledTimes(2);
+    expect(filterNotes.mock.calls.every(c => c[0].tag)).toBe(true);
   });
 });

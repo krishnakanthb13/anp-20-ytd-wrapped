@@ -76,6 +76,15 @@ describe("handleEmbedCall — Edge Cases", () => {
     expect(app.navigate).not.toHaveBeenCalled();
   });
 
+  it("rejects UUID strings that could inject path/query fragments", async () => {
+    const app = makeApp();
+    for (const bad of ["../admin", "x?y=1", "a/b", "x#frag", ""]) {
+      const res = await handleEmbedCall(app, EMBED_ACTIONS.OPEN_NOTE, { noteUUID: bad });
+      expect(res.ok).toBe(false);
+    }
+    expect(app.navigate).not.toHaveBeenCalled();
+  });
+
   it("rejects unknown actions", async () => {
     const app = makeApp();
     const res = await handleEmbedCall(app, "noSuchAction", {});

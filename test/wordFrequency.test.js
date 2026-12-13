@@ -54,4 +54,13 @@ describe("analyzeWordFrequency — Error Handling", () => {
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
   });
+
+  it("honors a caller-supplied exclude set in the fetching fallback", async () => {
+    const app = makeApp({ getNoteContent: jest.fn(async () => "secretword planning") });
+    const section = await analyzeWordFrequency(["u1"], app, {
+      topWordsToShow: 5, year: 2024, topWords: 5, tagNames: "", excludeSet: new Set(["secretword"]),
+    });
+    expect(section).not.toContain("secretword");
+    expect(section).toContain("| planning | 1 |");
+  });
 });

@@ -75,7 +75,7 @@ describe("collectYearData — Happy Path (word lab)", () => {
     const data = await collectYearData(wordLabFixture(), { year: 2024, tagsArray: [], excludeSet: EXCLUSION_WORDS, topWords: 5 });
     expect(data.longestDrySpell).toEqual({ days: 14, before: "2024-01-05", after: "2024-01-20" });
     expect(data.busiestDay).toEqual({ date: "2024-01-01", wordCount: 11 });
-    expect(data.dailyWordCounts).toEqual({ "2024-01-01": 11, "2024-01-05": 10, "2024-02-02": 8 });
+    expect(data.dailyWordCounts).toEqual({ "2024-01-01": 11, "2024-01-05": 7, "2024-02-02": 8 });
   });
 
   it("classifies note styles and size buckets", async () => {
@@ -143,9 +143,38 @@ describe("collectYearData — Edge Cases", () => {
     expect(data.totalNotes).toBe(0);
     expect(data.uniqueWords).toBe(0);
     expect(data.busiestDay).toBeNull();
+    expect(data.busiestMonth).toBeNull();
     expect(data.busiestWriteSlot).toBeNull();
     expect(data.longestDrySpell).toBeNull();
     expect(data.cumUniqueByMonth).toEqual(Array(12).fill(0));
     expect(data.vaultYears).toEqual([]);
+  });
+
+  it("counts a note that carries two selected tags only once", async () => {
+    const shared = { name: "Shared", uuid: "shared", created: "2024-03-01T09:00:00", updated: "2024-03-02T09:00:00", tags: ["x", "y"] };
+    const app = {
+      filterNotes: jest.fn(async ({ tag }) => (tag === "x" || tag === "y" ? [shared] : [])),
+      getNoteContent: jest.fn(async () => "alpha beta gamma"),
+      getNoteTasks: jest.fn(async () => []),
+    };
+    const data = await collectYearData(app, { year: 2024, tagsArray: ["x", "y"], excludeSet: EXCLUSION_WORDS, topWords: 5 });
+    expect(data.totalNotes).toBe(1);
+    expect(data.totalStats.notesCreated).toBe(1);
+    expect(data.totalStats.totalWords).toBe(3);
+    expect(data.uniqueWords).toBe(3);
+    expect(app.getNoteContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts an edit-only day as part of the writing streak", async () => {
+    // Created Jan 1, edited Jan 2: daily word counts only cover Jan 1, but the
+    // streak should still see two consecutive writing days.
+    const app = makeApp({
+      notes: [{ name: "Edited", uuid: "e1", created: "2024-01-01T09:00:00", updated: "2024-01-02T09:00:00", tags: [] }],
+      contents: { e1: "alpha beta" },
+      tasksByNote: { e1: [] },
+    });
+    const data = await collectYearData(app, { year: 2024, tagsArray: [], excludeSet: EXCLUSION_WORDS, topWords: 5 });
+    expect(data.writingDays).toBe(2);
+    expect(data.longestStreakDays).toBe(2);
   });
 });

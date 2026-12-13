@@ -5,6 +5,7 @@ import {
   getNoteContent,
   createReportNote,
   writeReportContent,
+  deleteReportNote,
   openNote,
   attachImageToNote,
 } from "../lib/api/notesApi.js";
@@ -40,6 +41,21 @@ describe("fetchNoteHandles — Happy Path", () => {
     const handles = await fetchNoteHandles(app, ["slow", "fast"]);
     expect(handles.map(h => h.uuid)).toEqual(["slow", "fast"]);
   });
+
+  it("de-duplicates notes that carry more than one selected tag", async () => {
+    const shared = { uuid: "shared" };
+    const onlyX = { uuid: "x-only" };
+    const onlyY = { uuid: "y-only" };
+    const app = makeApp({
+      filterNotes: jest.fn(async ({ tag }) => ({
+        x: [shared, onlyX],
+        y: [shared, onlyY],
+      }[tag] || [])),
+    });
+    const handles = await fetchNoteHandles(app, ["x", "y"]);
+    expect(handles.map(h => h.uuid).sort()).toEqual(["shared", "x-only", "y-only"]);
+    expect(handles.filter(h => h.uuid === "shared")).toHaveLength(1);
+  });
 });
 
 describe("getNoteTasks / getNoteContent — Happy Path", () => {
@@ -54,6 +70,11 @@ describe("getNoteTasks / getNoteContent — Happy Path", () => {
     await expect(getNoteContent(app, "u9")).resolves.toBe("# Hello");
     expect(app.getNoteContent).toHaveBeenCalledWith({ uuid: "u9" });
   });
+
+  it("coerces null/undefined content to an empty string", async () => {
+    const app = makeApp({ getNoteContent: jest.fn(async () => null) });
+    await expect(getNoteContent(app, "u9")).resolves.toBe("");
+  });
 });
 
 describe("createReportNote / writeReportContent / openNote — Happy Path", () => {
@@ -65,6 +86,17 @@ describe("createReportNote / writeReportContent / openNote — Happy Path", () =
     expect(app.replaceNoteContent).toHaveBeenCalledWith({ uuid: "new-uuid" }, "# Body");
     await openNote(app, "new-uuid");
     expect(app.navigate).toHaveBeenCalledWith("https://www.amplenote.com/notes/new-uuid");
+  });
+
+  it("deletes a report note via the host delete API when available", async () => {
+    const app = makeApp({ deleteNote: jest.fn(async () => {}) });
+    await deleteReportNote(app, "new-uuid");
+    expect(app.deleteNote).toHaveBeenCalledWith({ uuid: "new-uuid" });
+  });
+
+  it("deleteReportNote is a safe no-op when the host has no delete API", async () => {
+    const app = makeApp();
+    await expect(deleteReportNote(app, "new-uuid")).resolves.toBeUndefined();
   });
 });
 
@@ -84,10 +116,18 @@ describe("attachImageToNote — Edge Cases", () => {
     expect(app.findNote).not.toHaveBeenCalled();
   });
 
-  it("returns null for oversize data URLs over the 10MB cap", async () => {
+  it("returns null for oversize data URLs over the 10MB (decoded-byte) cap", async () => {
     const app = makeApp();
-    const huge = "data:image/png;base64," + "A".repeat(10 * 1024 * 1024);
+    // Base64 expansion ~4/3: this many chars decode to just over 10MB.
+    const huge = "data:image/png;base64," + "A".repeat(Math.ceil(10 * 1024 * 1024 * 4 / 3) + 8);
     await expect(attachImageToNote(app, "n1", huge)).resolves.toBeNull();
     expect(app.findNote).not.toHaveBeenCalled();
+  });
+
+  it("accepts a large-but-under-cap image measured in bytes", async () => {
+    const app = makeApp();
+    // ~9MB decoded: under the byte cap even though the string exceeds 9M chars.
+    const ok = "data:image/png;base64," + "A".repeat(9 * 1024 * 1024);
+    await expect(attachImageToNote(app, "n1", ok)).resolves.toBe("https://img.example.com/poster.png");
   });
 });
